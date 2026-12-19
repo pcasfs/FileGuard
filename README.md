@@ -149,7 +149,7 @@ make bench        # CPU, RSS, 지연, 확장성, 정책 비교
 - [최종 보고서 PDF](docs/FileGuard_report.pdf)와 [LaTeX 원본](docs/FileGuard_report.tex)
 - [최종 발표자료 PDF](slides/FileGuard_발표자료.pdf)
 - [설계와 시스템 호출](docs/design.md), [발표 순서](docs/demo.md), [제출 검증 및 보고서 재현](docs/submission.md)
-- [시연 동영상 (YouTube)](https://www.youtube.com/shorts/-Eb_RxlV_Ho)
+- 영상은 터미널 출력이 한국어였던 버전에서 촬영했습니다. 현재 `main`의 CLI, 시연 스크립트, 감사 보고서 출력은 영어입니다. [시연 동영상 (YouTube)](https://www.youtube.com/shorts/-Eb_RxlV_Ho)
 
 ## 연속 변경 탐지
 
