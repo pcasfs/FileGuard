@@ -1,0 +1,5 @@
+# FileGuard sandbox
+PermitRootLogin no
+PasswordAuthentication no
+PermitEmptyPasswords no
+PubkeyAuthentication yes

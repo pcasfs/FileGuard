@@ -1,0 +1,19 @@
+cc -O2 -g -std=c11 -D_GNU_SOURCE -Wall -Wextra -Wpedantic -Iinclude tests/semantic.c src/policy.c src/state.c -o .run-semantic -lcrypto
+./.run-semantic
+SSH parse + policy (100000): 546.6 ns/op
+python3 scripts/benchmark.py
+Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.39 x86_64 100 ticks/s
+comment normal SHA-alert True FG LOW False
+spacing normal SHA-alert True FG LOW False
+improve normal SHA-alert True FG LOW False
+root violation SHA-alert True FG HIGH True
+password violation SHA-alert True FG HIGH True
+both violation SHA-alert True FG CRITICAL True
+empty violation SHA-alert True FG HIGH True
+key-off violation SHA-alert True FG MEDIUM True
+10 files check median of 7: 1.853 ms
+100 files check median of 7: 2.285 ms
+1000 files check median of 7: 9.094 ms
+watcher: 0.00% CPU (0 ticks / 1.244s), RSS 652 KiB
+analyzer: 1.61% CPU (2 ticks / 1.244s), RSS 5696 KiB
+rename to EVT (50) median 4.370 ms, p95 6.694 ms

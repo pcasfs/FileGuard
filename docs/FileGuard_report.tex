@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[a4paper,margin=24mm]{geometry}
+\usepackage{kotex}
+\usepackage{fontspec}
+\setmainhangulfont{Noto Serif CJK KR}
+\setsanshangulfont{Noto Sans CJK KR}
+\usepackage{graphicx,booktabs,tabularx,longtable,array,listings}
+\usepackage[hidelinks,unicode]{hyperref}
+\renewcommand{\contentsname}{목차}
+\renewcommand{\chaptername}{장}
+\renewcommand{\appendixname}{부록}
+\renewcommand{\figurename}{그림}
+\renewcommand{\tablename}{표}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible,frame=single}
+\title{시스템프로그래밍 텀프로젝트 최종 보고서\\[1em]
+\textbf{FileGuard}\\[.4em]\large 복합 보안 정책 분석 기반 Linux 실시간 설정 변조 탐지}
+\author{FileGuard \quad 개인 프로젝트}
+\date{2026년 12월 20일}
+\begin{document}
+\maketitle
+\tableofcontents
+\chapter{개요}
+Linux 서버의 설정 파일을 관리할 때 정상적인 유지보수와 검토가 필요한 변경을 구분해야 한다. SHA-256 기반 무결성 비교는 파일 내용의 차이를 확인하지만, 주석 추가와 인증 설정 완화의 정책 효과를 별도로 설명하지 않는다. FileGuard는 파일 변경을 실시간으로 감지하고 SSH 설정 네 항목의 의미와 위험 조합을 평가한다. 미끼 파일 활동, 관리자의 승인·거부, 감사 보고서를 통해 변경 검토를 지원한다.
+
+검증 환경은 Windows Subsystem for Linux 2의 Ubuntu 24.04.1 LTS(x86\_64), Linux 5.15.167.4, Intel Core i7-1260P였다. C11 소스를 GCC 13.3.0과 GNU Make로 빌드했고, 해시는 OpenSSL 3.0.13의 EVP API로 계산했다. 감시에는 \code{inotify_init1}, \code{inotify_add_watch}를 사용하고, \code{fork}, \code{pipe2}, \code{mkfifo}, \code{poll}로 프로세스와 통신을 구성한다. 모든 변경 실험은 프로젝트 안의 독립 sandbox에서 수행했다.
+
+\chapter{요구사항과 사용자 시나리오}
+\section{요구사항}
+\begin{table}[htbp]
+\centering
+\caption{최종 명세의 주요 요구사항}
+\begin{tabularx}{\textwidth}{llY}
+\toprule
+ID & 항목 & 검증 가능한 동작 \\
+\midrule
+REQ-02 & 기준 상태 & 메타데이터, SHA-256, SSH 네 값을 보존한다. \\
+REQ-04 & 실시간 감시 & 하위 트리 변경을 수신하고 큐 유실 시 재검사한다. \\
+REQ-05 & SSH 분석 & 정책 조합 등급과 설정 변화 방향을 구분한다. \\
+REQ-07 & 경합 복구 & 불완전 목록을 폐기하고 일시 오류를 재시도한다. \\
+REQ-08 & 종료 & SIGINT 후 감시 자식과 제어 FIFO를 정리한다. \\
+REQ-10 & 검토 및 결정 & 버전을 재검증해 승인하고 오래된 요청을 거절한다. \\
+REQ-11 & 미끼 감시 & 읽기·수정·삭제에 HIGH 경고를 기록한다. \\
+REQ-12 & 감사 & 이벤트와 처리 내역을 Markdown으로 내보낸다. \\
+REQ-13 & 연속 변경 & 경로 수 및 SSH 이후 미끼 삭제 규칙을 적용한다. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+전체 매핑과 함수 원형은 동봉한 \code{FileGuard_spec.xlsx}에 기록했다.
+
+\section{정상 흐름과 예외 상황}
+\begin{description}
+\item[SC-01 중요 설정 변경] 관리자가 \code{init sandbox}로 기준을 만든 뒤 \code{watch sandbox}를 실행한다. 주석만 바뀌면 정책 변화 없음이 출력된다. root 로그인을 허용하면 HIGH, 비밀번호 인증도 허용하면 CRITICAL이 나온다.
+\item[SC-02 검사 경합과 종료] 편집 중 경로가 교체되면 일관성이 깨진 검사 후보를 버린다. 안정된 목록으로 재검사하거나 실패를 기록한다. Ctrl+C로 감시를 종료해 자식과 FIFO 정리를 확인한다.
+\item[SC-03 입력 오류] 지원하지 않는 명령은 \code{Usage:}를 표시한다. 없는 경로는 \code{Invalid directory}를 출력한다.
+\item[SC-04 미끼와 변경 검토] 미끼 읽기·수정·삭제를 검토한다. SSH의 최신 PENDING ID를 \code{show}로 확인한 뒤 \code{approve}한다. 승인된 버전이 계속 정책을 위반하면 CRITICAL은 유지된다. \code{report --output report.md}로 이력을 저장한다.
+\end{description}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.67\linewidth]{images/use-case.pdf}
+\caption{서버 관리자의 FileGuard 유스케이스}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.92\linewidth]{images/sequence.pdf}
+\caption{감시 이벤트와 관리자 요청의 시퀀스}
+\end{figure}
+
+\chapter{시스템 설계 및 핵심 구현}
+\section{프로세스 분리와 IPC}
+\code{watch_loop}가 비차단 파이프를 열고 \code{fork}로 감시 자식을 생성한다. 자식의 \code{watcher}는 디렉토리별 inotify 등록을 관리한다. 하위 트리 구조가 바뀌거나 큐 오버플로가 발생하면 등록을 갱신하고 전체 재검사를 요청한다. 한 바이트 비트 플래그는 재검사, 오버플로, 미끼 접근을 나타낸다. 분석 부모는 \code{poll}로 파이프와 제어 FIFO를 함께 기다리며 스캔·위험 분석·저장을 담당한다. 반복 알림은 한 번의 검사로 합쳐질 수 있다.
+
+감시 중 관리자 CLI는 \code{.fileguard/control}에 \code{PIPE_BUF} 이하 크기의 \code{Request}를 한 번에 쓴다. PID별 \code{reply-PID} FIFO에서 상태 코드, 길이, 본문을 읽는다. 감시가 꺼져 있으면 CLI가 직접 실행한다. \code{flock}으로 작업 디렉토리당 상태 작성자를 한 명으로 제한한다.
+
+\section{파일 무결성과 SSH 분석}
+\code{scan}은 디렉토리를 재귀 순회하고 \code{openat2}로 경계 밖 경로와 링크 추적을 제한한다. \code{read_once}는 EVP에 읽은 바이트를 공급해 SHA-256을 구하고, \code{verify_path}로 경로·파일 버전을 재확인한다. \code{check}는 정렬된 목록을 비교해 변경을 분류한다. \textbf{Baseline}은 마지막으로 승인한 기준이고, \textbf{Observed}는 마지막 성공 검사에서 관측한 값이다. 변경 이벤트는 직전 Observed와 비교하며, \code{changes}는 Baseline과 다른 경로 수를 뜻한다.
+
+\code{parse_ssh}는 \code{sshd_config}의 전역 인증 지시어에서 yes/no 값을 읽는다. 지원 항목은 \code{PermitRootLogin}, \allowbreak \code{PasswordAuthentication}, \allowbreak \code{PermitEmptyPasswords}, \allowbreak \code{PubkeyAuthentication}이다. 주석과 공백은 네 값에 영향을 주지 않는다. 지원하지 않는 구문, 값 누락, 중복, \code{Include}, \code{Match}는 UNKNOWN으로 남겨 검토를 요청한다. 평가는 파일에 기록된 값을 기준으로 한다.
+
+\begin{table}[htbp]
+\centering
+\caption{기본 SSH 정책 조합}
+\begin{tabular}{llll}
+\toprule
+root 로그인 & 비밀번호 인증 & 등급 & 규칙 \\
+\midrule
+no & no & LOW & SSH-00 \\
+no & yes & HIGH & SSH-01 \\
+yes & no & HIGH & SSH-10 \\
+yes & yes & CRITICAL & SSH-11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+빈 비밀번호 허용은 최소 HIGH, 공개키 인증 비활성화는 최소 MEDIUM으로 평가한다. 일반 파일 변경은 INFO이며, \code{ssh_change}가 위험 증가·개선·혼합·불변을 구분한다. 예를 들어 이미 CRITICAL인 설정에 주석만 덧붙이면 현재 위험은 그대로이고 새 위험은 생기지 않는다.
+
+\begin{lstlisting}
+[CRITICAL] Existing SSH policy violation persists
+  Settings unchanged · No new risk
+  Current policy: root login allowed, password authentication allowed
+\end{lstlisting}
+
+\section{미끼 및 감사 이력}
+\code{watcher}는 지정된 미끼 경로의 \code{IN_ACCESS}를 전달한다. 수정·삭제는 파일 비교로 판정하며 세 동작의 등급은 HIGH다. 미끼 자체 해시는 \code{decoy_hash}의 읽기 전용 \code{mmap}으로 계산해 FileGuard의 검사에서 \code{IN_ACCESS}가 발생하지 않게 한다. 매핑 중 truncate로 인한 SIGBUS는 재시도 가능한 실패로 처리한다.
+
+\code{command}는 관리자 검토와 결정 명령을 처리한다. \code{approve}가 최신 파일 버전을 \code{snapshot}으로 확인한 뒤 Baseline을 갱신한다. 파일이 바뀌면 STALE이다. 승인·거부 결정은 이벤트 이력에 남고 정책 등급은 설정 조합으로 계속 평가된다. \code{save}는 상태를 임시 파일에 쓴 뒤 \code{fsync}, \code{rename}, 디렉토리 \code{fsync}로 교체한다. 이력에는 해시, 정책 규칙, 위험도, 결정 시각, 사용자 UID, 사유가 포함된다. 원래 SSH 설정 텍스트는 저장하지 않는다.
+
+\code{correlate}는 기본 10초 내 서로 다른 경로 20개를 감지해 PAT-BURST로 기록한다. 이전 검사에서 SSH 값이 바뀌고 다음 검사들에서 미끼 삭제가 관측되면 시간 창 안에서 PAT-SSH-DECOY를 기록한다. 한 번에 관측한 변경에는 임의의 순서를 부여하지 않는다. \code{report}는 관리자 결정 및 상세 이벤트를 Markdown에 저장한다.
+
+\chapter{경쟁 상태 및 안정성}
+\code{sed -i}는 원본과 같은 디렉토리에 임시 파일을 만든 뒤 이름을 바꿔 원본 경로를 교체한다. 검사기가 \code{readdir} 뒤에 이미 사라진 이름을 열면 ENOENT가 발생한다. 검사 전후 파일 ID, 크기, 권한, mtime, ctime이 달라지면 FileGuard가 EAGAIN으로 처리한다. 이전 버전에서는 한 번의 경합으로 검사 전체가 실패했다.
+
+현재 \code{scan}은 파일과 디렉토리를 각각 검증하고, 불완전한 후보를 폐기한다. 일시 오류에서는 2, 4, 8, 16 ms를 기다리는 지수 백오프로 전체 순회를 최대 네 번 다시 실행한다. 지속 실패를 기록하며 감시 프로세스는 필요 시 500 ms 뒤 추가 검사를 예약한다. 실패 후보는 상태에 반영하지 않으므로 누락을 삭제로 오인할 가능성을 줄인다.
+
+SIGINT/SIGTERM 핸들러 \code{stop}은 종료 플래그만 설정한다. 부모는 정상 흐름에서 FD를 닫고 자식을 종료·회수한 뒤 제어 FIFO를 제거한다. 상태 및 감사 이력은 다음 실행에서도 조회할 수 있다.
+
+\chapter{테스트와 성능}
+\section{최종 실측 검증}
+2026년 12월 19일 일반 사용자 권한으로 \code{make clean}, \code{make}, \code{make test}, \code{scripts/demo.sh}를 실행했다. 자동 시연 7단계와 모든 실행 대상 자동 테스트가 통과했다. \code{make asan}의 ASan/UBSan 검증도 통과했으며 실행 로그에 진단이 없었다.
+\begin{longtable}{@{}p{17mm}p{29mm}p{37mm}p{43mm}l@{}}
+\caption{대표 테스트와 실제 결과}\\
+\toprule
+ID & 내용 & 기대 결과 & 실제 결과 & 판정 \\
+\midrule\endfirsthead
+\toprule
+ID & 내용 & 기대 결과 & 실제 결과 & 판정 \\
+\midrule\endhead
+TEST-01 & 초기 검사 & 차이 0 & \code{files=1 changes=0} & 통과 \\
+TEST-02 & SSH 의미 분석 & root 허용 HIGH & 개별 교체 20회 탐지 & 통과 \\
+TEST-03 & 파일 생성·삭제 & CREATE 및 DELETE & 각 이벤트 확인 & 통과 \\
+TEST-05 & SIGINT 종료 & 자식·FIFO 정리 & STOP, 자식 및 FIFO 부재 & 통과 \\
+TEST-06 & 입력 오류 & 실패 및 Usage & 잘못된 명령·경로 거부 & 통과 \\
+TEST-08 & 저장 중 중단 & 교체 전 상태와 미결 변경 보존 & 종료 137, 바이트 일치, 재승인 성공 & 통과 \\
+TEST-09 & 복합 정책·주석 & CRITICAL 유지, 새 위험 없음 & 위험 유지 및 개선 후 HIGH 확인 & 통과 \\
+TEST-10 & 미끼 활동 & 읽기·수정·삭제 HIGH & 세 경고, 자가 읽기 무경고 & 통과 \\
+TEST-11 & 관리자 승인 & 기준 갱신·과거 승인 거부 & 해시 일치·STALE·거부 확인 & 통과 \\
+TEST-12 & 검사 경합 & 상태 보존 및 재검사 & 실패 시 파일 동일, sed 201회 최종 해시 일치 & 통과 \\
+TEST-13 & 감사 보고서 & 경고·결정 이력 & 보고서 생성·덮어쓰기 거부 & 통과 \\
+\bottomrule
+\end{longtable}
+저장 중단 시험은 임시 상태 파일을 동기화한 뒤 실제 교체 직전 승인 프로세스를 강제 종료했다. 상태 파일 바이트와 PENDING 이벤트가 유지됐고 재승인 뒤 \code{changes=0}을 확인했다. 전원 차단이나 저장 장치의 장애는 이 시험 범위 밖이다.
+
+오버플로 시험에서는 커널 설정을 바꾸지 않고 감시 자식을 잠깐 멈춘 뒤 큐를 채웠다. \code{IN_Q_OVERFLOW} 기록·전체 재검사·후속 변경 탐지를 확인했다. 과거 개발 기록의 \code{sed -i} 반복 실험은 별도의 데이터이며 이번 회귀 결과와 구분한다.
+
+\section{성능 측정}
+\code{make bench} 한 번의 실측값이다. 의미 분석은 동일 입력을 100,000회 파싱·평가했다. 검사 시간은 1 KiB 파일들을 변경 없이 7회 검사한 중앙값이다. 감시 지연은 50회의 원자적 교체 직전부터 최초 이벤트 행이 출력될 때까지 잰 값으로 상태 저장과 출력이 포함된다.
+\begin{table}[htbp]
+\centering
+\caption{2026년 12월 19일 WSL2의 측정 결과}
+\begin{tabular}{ll}
+\toprule
+항목 & 실측 \\
+\midrule
+SSH 파싱·평가 & 546.6 ns/회 \\
+10 / 100 / 1,000개 검사 & 1.853 / 2.285 / 9.094 ms \\
+감시 지연 중앙값 / p95 & 4.370 / 6.694 ms \\
+감시 / 분석 CPU & 0.00\% / 1.61\% (1.244초, 100 tick/s) \\
+감시 / 분석 RSS & 652 / 5,696 KiB \\
+\bottomrule
+\end{tabular}
+\end{table}
+CPU의 0.00\%는 수집 구간에서 tick 증가가 없었다는 뜻이다. 정상 입력 3개에서 단순 해시 비교는 3건, FileGuard의 MEDIUM 이상 경고는 0건이었다. 시험용 위반 5개는 두 검사가 모두 포착했다. 이 수치는 해당 입력과 환경의 관측값이다.
+
+\chapter{결론}
+FileGuard는 Linux 이벤트 수신과 SHA-256 검증을 SSH 정책 분석 및 감사 이력과 연결했다. 감시·분석의 프로세스 분리, 비차단 IPC, 상태 파일의 원자적 교체, 편집 경합 시 재검사는 시스템프로그래밍 수업의 원리를 실제 CLI에 적용한 사례다.
+
+평가 범위는 제한된 SSH 지시어와 미끼 파일 활동이다. 실제 sshd의 적용 상태·접근 주체·침해 여부를 확정할 수 없으며, 외부 mmap과 검사 사이의 짧은 변경은 놓칠 수 있다. 전체 순회와 상태 전체 저장에 드는 비용은 파일 및 이력 수에 비례해 커질 수 있다. 경로별 검사와 이력 분리, 테스트 환경 확대는 후속 개선 항목이다.
+
+\appendix
+\chapter{제출 자료와 재현}
+\begin{itemize}
+\item GitHub 저장소 \url{https://github.com/pcasfs/FileGuard}
+\item 시연 동영상 \url{https://www.youtube.com/shorts/-Eb_RxlV_Ho}
+\item 빌드 및 검증 \code{make}, \code{make test}, \code{scripts/demo.sh}, \code{make bench}
+\item 문서 원본 및 이미지 \code{docs/FileGuard_report.tex}, \code{docs/images/}
+\end{itemize}
+\end{document}

@@ -1,0 +1,155 @@
+cc -O2 -g -std=c11 -D_GNU_SOURCE -Wall -Wextra -Wpedantic -Iinclude src/admin.c src/analyzer.c src/decoy.c src/display.c src/ipc.c src/main.c src/pattern.c src/policy.c src/scanner.c src/state.c src/watcher.c tests/state_commit.c -Wl,--wrap=rename -o .run-state-driver -lcrypto
+bash tests/test.sh
+FileGuard initialized files=1
+files=1 changes=0
+EVT-0001 2026-12-19T23:29:51+0900 [INFO] MODIFY sub/a PENDING
+PASS TC-01 and integrity
+FileGuard WATCHING <PROJECT>/.run-test.PdXWjq/box files=1 events=1
+FileGuard is busy: Resource temporarily unavailable
+FileGuard STOP scans=3 events=1
+PASS TC-10 TC-11 IPC
+[LOW] SSH policy assessed · Previous settings unavailable
+  PermitRootLogin: no -> yes
+[HIGH] SSH configuration change increased risk
+  EVT-0004 · 2026-12-19 23:29:51 · PENDING · SSH-10
+  SSH-10+SSH-SAME: root login=yes, password authentication=no, no policy change
+[CRITICAL] SSH configuration change increased risk
+  SSH-00: root login=no, password authentication=no, IMPROVED
+[UNKNOWN] SSH policy assessment inconclusive
+  EVT-0008 · 2026-12-19 23:29:51 · PENDING · SSH-UNKNOWN
+[UNKNOWN] SSH policy assessment inconclusive
+  EVT-0009 · 2026-12-19 23:29:51 · PENDING · SSH-UNKNOWN
+[UNKNOWN] SSH policy assessment inconclusive
+  EVT-0010 · 2026-12-19 23:29:51 · PENDING · SSH-UNKNOWN
+PASS TC-02..05 TC-14
+  EVT-0011 · 2026-12-19 23:29:51 · APPROVED · SSH-11
+  Decision: APPROVED uid=1000 time=1797690591 reason=demo approval
+  Decision reason: demo approval (UID 1000)
+Baseline sshd_config [CRITICAL] SSH-11
+STALE: The file has changed. Review the latest version.
+  EVT-0012 · 2026-12-19 23:29:51 · STALE · SSH-00
+  EVT-0013 · 2026-12-19 23:29:51 · REJECTED · SSH-10
+Baseline sshd_config [CRITICAL] SSH-11
+  EVT-0014 · 2026-12-19 23:29:51 · APPROVED · SSH-00
+Baseline sshd_config [LOW] SSH-00
+FileGuard STOP scans=2 events=1
+PASS TC-06 TC-07 rejection and live approval
+EVT-0015 2026-12-19T23:29:51+0900 [HIGH] DECOY MODIFIED private/admin_credentials.txt PENDING
+EVT-0017 2026-12-19T23:29:51+0900 [HIGH] DECOY READ private/admin_credentials.txt PENDING
+EVT-0018 2026-12-19T23:29:51+0900 [HIGH] DECOY MODIFIED private/admin_credentials.txt PENDING
+EVT-0019 2026-12-19T23:29:51+0900 [HIGH] DECOY DELETED private/admin_credentials.txt PENDING
+FileGuard STOP scans=4 events=5
+PASS TC-08 decoy self-read/read/write/delete
+  Decision: APPROVED uid=1000 time=1797690591 reason=demo approval
+EVT-0019 2026-12-19T23:29:51+0900 [HIGH] DECOY DELETED private/admin_credentials.txt PENDING
+# FileGuard audit report
+## Event history
+  Decoy file read
+  Decoy file modified
+  Decoy file modified
+  Decoy file deleted
+       --verbose  Show temporary files, all settings, and detailed scan results.
+report output: File exists
+PASS report
+Usage: fileguard [--verbose] init|check|watch DIR | status | review | show EVT-NNNN
+Invalid directory
+Usage: fileguard [--verbose] init|check|watch DIR | status | review | show EVT-NNNN
+       fileguard approve|reject EVT-NNNN --reason TEXT | report --output FILE | help
+       --verbose  Show temporary files, all settings, and detailed scan results.
+Skipping non-regular file: link
+1797690591 scan incomplete (sub/a, attempt 1) Permission denied
+PASS TC-09
+EVT-0021 2026-12-19T23:29:51+0900 [INFO] CHMOD sub/a PENDING
+EVT-0022 2026-12-19T23:29:51+0900 [INFO] MOVE_FROM sub/a PENDING
+EVT-0023 2026-12-19T23:29:51+0900 [INFO] MOVE_TO sub/renamed PENDING
+EVT-0024 2026-12-19T23:29:51+0900 [CRITICAL] REPLACE sshd_config STALE
+Invalid or corrupted state
+FileGuard OFFLINE <PROJECT>/.run-test.PdXWjq/box files=2 events=25
+Baseline sshd_config [LOW] SSH-00
+Observed sshd_config [CRITICAL] SSH-11
+PASS TC-12 TC-13 corruption symlink chmod rename SIGTERM
+FileGuard initialized files=1
+  EVT-0001 · 2026-12-19 23:29:51 · PENDING · SSH-01
+  Reviewed: 0644 95 bytes mtime=1797690591.828822028 sha256=e15e87620bf4e520d416430236f1de689dbc385ebcbed71db9de04ccb9a6ce51
+
+[HIGH] SSH configuration change increased risk
+  Target: sshd_config  ·  Change: File modified
+  PasswordAuthentication: no -> yes
+  Current policy: root login disabled, password authentication allowed
+  Action: Review the affected SSH settings against your access policy.
+  EVT-0001 · 2026-12-19 23:29:51 · APPROVED · SSH-01
+  Decision reason: test (UID 1000)
+files=1 changes=0
+Baseline sshd_config [HIGH] SSH-01
+  SSH-01+SSH-SAME: root login=no, password authentication=yes, no policy change
+[MEDIUM] SSH security improved in some areas · Risk increased in others
+  EVT-0004 · 2026-12-19 23:29:51 · PENDING · SSH-00+SSH-EMPTY+SSH-KEY
+[UNKNOWN] SSH policy assessment inconclusive
+  EVT-0005 · 2026-12-19 23:29:51 · PENDING · SSH-UNKNOWN
+PASS exact approval, policy extensions, privacy, concurrent FIFO, watcher failure
+FileGuard initialized files=2
+  EVT-0003 · 2026-12-19 23:29:51 · PENDING · PAT-SSH-DECOY
+  PAT-BURST: At least 20 distinct paths changed within 10 seconds
+  EVT-0045 · 2026-12-19 23:29:52 · APPROVED · PAT-BURST
+Baseline sshd_config [LOW] SSH-00
+PASS pattern distinct paths, order and acknowledgment
+1797690592 IN_Q_OVERFLOW: full rescan
+FileGuard STOP scans=4 events=3
+PASS real IN_Q_OVERFLOW (limit=16384), rescan and recovery
+Invalid or corrupted state
+state (run init first): Too many levels of symbolic links
+FileGuard OFFLINE <PROJECT>/.run-test.PdXWjq/fresh/pattern/box files=2 events=48
+PASS checksum and state symlink
+FileGuard initialized files=2
+  Current policy: root login allowed, password authentication allowed
+EVT-0002 2026-12-19T23:29:52+0900 [INFO] CREATE sedzCCxQ7 STALE
+EVT-0004 2026-12-19T23:29:52+0900 [INFO] MOVE_FROM sedzCCxQ7 PENDING
+  PermitRootLogin: yes -> yes
+EVT-0004 2026-12-19T23:29:52+0900 [INFO] MOVE_FROM sedzCCxQ7 PENDING
+  Settings unchanged · No new risk
+  PubkeyAuthentication: yes -> yes
+FileGuard STOP scans=5 events=5
+[HIGH] SSH security improved · Risk remains
+  PermitRootLogin: yes -> no
+[CRITICAL] SSH configuration change increased risk
+[CRITICAL] SSH configuration change increased risk
+  Action: Review the affected SSH settings against your access policy.
+[HIGH] SSH security improved in some areas · Risk increased in others
+[UNKNOWN] SSH policy assessment inconclusive
+  Settings comparison unavailable
+  Reason: Missing values, duplicate directives, or unsupported syntax.
+  Action: Review the configuration file and its change history.
+PASS English summary, verbose IPC, retained temp events and risk direction
+FileGuard initialized files=2
+scan incomplete (sedCx24Nn, attempt 5) Resource temporarily unavailable
+FileGuard OFFLINE <PROJECT>/.run-test.PdXWjq/race/box files=2 events=0
+Scan retry 1/4 · sedCx24Nn · Resource temporarily unavailable
+EVT-0001 2026-12-19T23:29:52+0900 [INFO] REPLACE sedCx24Nn PENDING
+EVT-0002 2026-12-19T23:29:52+0900 [CRITICAL] MODIFY sshd_config PENDING
+Baseline sshd_config [LOW] SSH-00
+Observed sshd_config [CRITICAL] SSH-11
+Scan retry 1/4 · sedCx24Nn · No such file or directory
+EVT-0004 2026-12-19T23:29:52+0900 [INFO] MOVE_FROM sedCx24Nn PENDING
+EVT-0003 2026-12-19T23:29:52+0900 [INFO] MOVE_TO moved PENDING
+Scan retry 1/4 · sedCx24Nn · No such file or directory
+PASS bounded retry, unchanged state on failure, replace/move/delete during read
+EVT-0009 2026-12-19T23:29:53+0900 [LOW] MODIFY sshd_config PENDING
+FileGuard STOP scans=2 events=2
+FileGuard STOP scans=2 events=2
+PASS scheduled recovery without another filesystem notification
+FileGuard initialized files=1
+  Reviewed: 0644 95 bytes mtime=1797690594.047795869 sha256=bcfcfe53bcdd105537031e2bbe9321bb37fb1a7c1480a674551350c55985fc0c
+Observed etc/ssh/sshd_config [CRITICAL] SSH-11
+Baseline etc/ssh/sshd_config [LOW] SSH-00
+EVT-0110 2026-12-19T23:29:54+0900 [CRITICAL] REPLACE etc/ssh/sshd_config PENDING
+  Reviewed: 0644 96 bytes mtime=1797690594.078010879 sha256=327f9a43fae7652bf1653055040eab79bbcea0797557110cf0c967b12048405a
+FileGuard STOP scans=113 events=110
+files=1 changes=1
+PASS sed -i (20 individually observed, 201 rapid), final SSH risk and baseline
+bash tests/state_commit.sh
+FileGuard initialized files=1
+  EVT-0001 · 2026-12-19 23:29:54 · PENDING · FIM-01
+files=1 changes=1
+  EVT-0001 · 2026-12-19 23:29:54 · APPROVED · FIM-01
+files=1 changes=0
+PASS TEST-08 interrupted approval preserves state before rename

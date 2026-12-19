@@ -1,0 +1,19 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{kotex}
+\setsanshangulfont{Noto Sans CJK KR}
+\usetikzlibrary{fit,backgrounds,shapes.geometric}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily, case/.style={ellipse,draw=blue!65!black,thick,fill=blue!6,minimum width=43mm,minimum height=9mm}, line/.style={draw=gray!80,thick}]
+\node[case] (init) at (4,3) {기준 생성·검사};
+\node[case] (watch) at (4,1.8) {실시간 감시·종료};
+\node[case] (review) at (4,.6) {이벤트 검토·결정};
+\node[case] (report) at (4,-.6) {감사 보고서 생성};
+\draw[line] (0,1.9) circle(.17);
+\draw[line] (0,1.73)--(0,1.14) (-.31,1.52)--(.31,1.52) (-.24,.82)--(0,1.14)--(.24,.82);
+\node[below] at (0,.67) {서버 관리자};
+\foreach \x in {init,watch,review,report} \draw[line] (.33,1.52) -- (\x.west);
+\begin{scope}[on background layer]
+\node[draw,rounded corners,inner sep=8pt,fit=(init)(report),label=above:{FileGuard}] {};
+\end{scope}
+\end{tikzpicture}
+\end{document}
